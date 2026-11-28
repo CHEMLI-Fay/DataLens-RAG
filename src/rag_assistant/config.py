@@ -41,6 +41,11 @@ class RetrievalSettings:
     """Validated settings for vector retrieval."""
 
     top_k: int
+    strategy: str = "dense"
+    candidate_k: int = 20
+    library: str | None = None
+    rerank: bool = False
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 
 @dataclass(frozen=True)
@@ -153,7 +158,14 @@ def load_retrieval_settings(config_path: Path) -> RetrievalSettings:
     top_k = retrieval.get("top_k")
     if not isinstance(top_k, int) or top_k <= 0:
         raise ValueError("retrieval.top_k must be a positive integer.")
-    return RetrievalSettings(top_k=top_k)
+    strategy = retrieval.get("strategy", "dense")
+    if strategy not in {"dense", "bm25", "hybrid"}:
+        raise ValueError("retrieval.strategy must be dense, bm25 or hybrid.")
+    candidate_k = retrieval.get("candidate_k", 20)
+    if type(candidate_k) is not int or candidate_k < top_k:
+        raise ValueError("retrieval.candidate_k must be at least top_k.")
+    return RetrievalSettings(top_k=top_k, strategy=strategy, candidate_k=candidate_k,
+                             rerank=retrieval.get("rerank", False))
 
 
 def load_generation_settings(config_path: Path) -> GenerationSettings:

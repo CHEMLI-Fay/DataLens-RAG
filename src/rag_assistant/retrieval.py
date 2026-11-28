@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from functools import lru_cache
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ class RetrievalData:
     index: Any
     chunk_ids: np.ndarray
     chunks_by_id: dict[str, dict[str, Any]]
+    lexical: Any = None
 
 
 def load_retrieval_data(
@@ -79,24 +82,63 @@ def search_chunks(
     )
     index, chunk_ids, chunks_by_id = data.index, data.chunk_ids, data.chunks_by_id
 
-    query_vector = embed_query(
-        query, embedding_settings, model=embedding_model
-    ).astype(np.float32)
-    if query_vector.shape != (1, index.d):
-        raise ValueError("The query model dimension does not match the FAISS index.")
-    result_count = min(retrieval_settings.top_k, index.ntotal)
-    scores, positions = index.search(query_vector, result_count)
+    if not query.strip():
+        raise ValueError("The query must not be empty.")
+    eligible = [i for i, cid in enumerate(chunk_ids)
+                if not retrieval_settings.library or
+                chunks_by_id[str(cid)].get("library") == retrieval_settings.library]
+    eligible_set = set(eligible)
+    count = retrieval_settings.candidate_k
+    rankings = []
+    dense_scores = {}
+    if retrieval_settings.strategy != "bm25":
+        query_vector = embed_query(query, embedding_settings, model=embedding_model).astype(np.float32)
+        if query_vector.shape != (1, index.d):
+            raise ValueError("The query model dimension does not match the FAISS index.")
+        scores, positions = index.search(query_vector, index.ntotal if retrieval_settings.library else min(count, index.ntotal))
+        dense_scores = {int(i): float(s) for s, i in zip(scores[0], positions[0]) if i >= 0}
+        rankings.append([int(i) for i in positions[0] if i in eligible_set][:count])
+    if retrieval_settings.strategy != "dense":
+        if data.lexical is None:
+            from rank_bm25 import BM25Okapi
+            data.lexical = BM25Okapi([tokenize(" ".join(chunks_by_id[str(cid)]["section_path"]) + " " +
+                                              chunks_by_id[str(cid)]["text"]) for cid in chunk_ids])
+        scores = data.lexical.get_scores(tokenize(query))
+        rankings.append(sorted((i for i in eligible if scores[i] > 0), key=lambda i: (-scores[i], i))[:count])
+    fused = {}
+    for ranking in rankings:
+        for rank, position in enumerate(ranking, 1):
+            fused[position] = fused.get(position, 0.0) + 1 / (60 + rank)
+    ordered = sorted(fused, key=lambda i: (-fused[i], i))[:count]
+    results = [{**chunks_by_id[str(chunk_ids[i])], "score": fused[i],
+                "dense_score": dense_scores.get(i)} for i in ordered]
+    if retrieval_settings.rerank and results:
+        model = load_reranker(retrieval_settings.reranker_model)
+        scores = model.predict([(query, chunk["text"]) for chunk in results])
+        results = sorted(({**chunk, "rerank_score": float(score)} for chunk, score in zip(results, scores)),
+                         key=lambda c: c["rerank_score"], reverse=True)
+    # Overlapping windows from one section should not crowd out other evidence.
+    unique = []
+    seen = set()
+    for chunk in results:
+        key = chunk.get("section_id", chunk["chunk_id"])
+        if key not in seen:
+            unique.append(chunk)
+            seen.add(key)
+        if len(unique) == retrieval_settings.top_k:
+            break
+    return unique
 
-    results: list[dict[str, Any]] = []
-    for score, position in zip(scores[0], positions[0]):
-        if position < 0:
-            continue
-        chunk_id = str(chunk_ids[position])
-        chunk = chunks_by_id.get(chunk_id)
-        if chunk is None:
-            raise ValueError(f"Chunk {chunk_id} is missing from {chunks_file}.")
-        results.append({"score": float(score), **chunk})
-    return results
+
+def tokenize(text: str) -> list[str]:
+    """Keep API identifiers intact for the lexical baseline."""
+    return re.findall(r"[\w]+", text.lower())
+
+
+@lru_cache(maxsize=1)
+def load_reranker(name: str) -> Any:
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(name, max_length=512)
 
 
 def _load_embedding_artifact(embedding_file: Path) -> tuple[np.ndarray, np.ndarray]:

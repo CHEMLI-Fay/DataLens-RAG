@@ -9,7 +9,7 @@ import httpx
 
 from rag_assistant.config import GenerationSettings
 from rag_assistant.generation import (
-    _format_context, generate_answer, translate_retrieval_query,
+    _format_context, generate_answer, translate_retrieval_query, _select_relevant_labels,
 )
 
 
@@ -86,6 +86,19 @@ class GenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "ollama ps"):
                 generate_answer("How?", CHUNKS, self.settings, ROOT / "prompts/answer.txt")
         self.client.close.assert_called_once()
+
+    def test_empty_selection_is_not_overridden_by_shared_words(self):
+        self.client.chat.return_value = SimpleNamespace(message=SimpleNamespace(content='{"relevant_labels": []}'))
+        self.assertEqual(_select_relevant_labels(self.client, 'Missing values secret policy?',
+                         'Missing values secret policy?', CHUNKS, self.settings), [])
+
+    def test_fabricated_citation_is_rejected(self):
+        self.assertIn('cannot provide a source-grounded', self.answer('A fabricated claim [99].'))
+
+    def test_missing_citation_is_not_fabricated(self):
+        answer = self.answer('Some answer without attribution.')
+        self.assertNotIn('Sources used', answer)
+        self.assertIn('No source citations', answer)
 
 
 if __name__ == "__main__":
