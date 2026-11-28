@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>DataLens · Documentation assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/" aria-label="DataLens accueil"><span class="brand-icon">D<span>l</span></span><span>DataLens<small>DOCUMENTATION WORKSPACE</small></span></a>
+    <button class="new-chat" id="new-chat"><span aria-hidden="true">＋</span> Nouvelle conversation</button>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="search" placeholder="Rechercher une conversation" aria-label="Rechercher une conversation"></label>
+    <div class="section-label">CONVERSATIONS <span id="conversation-count">0</span></div>
+    <nav id="conversations" aria-label="Conversations"></nav>
+    <div class="sidebar-bottom"><div class="local-label"><span class="local-icon" aria-hidden="true">◎</span><div>Votre espace local<small>Historique enregistré dans ce navigateur</small></div></div><p>Vos questions restent sur cette machine.</p></div>
+  </aside>
+  <main>
+    <header class="topbar"><button id="menu" class="icon-button" aria-label="Afficher les conversations" aria-expanded="false">☰</button><div><span class="breadcrumb">Workspace /</span> <span id="chat-title">Nouvelle conversation</span></div><div class="header-actions"><button id="export" class="quiet">Exporter</button><button id="rename" class="quiet">Renommer</button><button id="delete" class="quiet danger">Supprimer</button></div></header>
+    <div class="workspace">
+      <section class="chat-pane" aria-label="Discussion">
+        <div class="chat-scroll" id="chat-scroll">
+          <section id="welcome" class="welcome">
+            <div class="eyebrow"><span></span> PANDAS & SCIKIT-LEARN</div>
+            <h1>De la documentation<br>à la <em>compréhension.</em></h1>
+            <p>Explorez vos questions de data science.<br>Des réponses contextualisées, des sources à vérifier.</p>
+            <div class="suggestions">
+              <button data-question="Comment éviter les fuites de données avec un Pipeline scikit-learn ?"><span class="card-icon">◇</span><strong>Construire un pipeline</strong><span>Prétraitement, validation et fuites de données</span></button>
+              <button data-question="How do pandas merge, join and concat differ?"><span class="card-icon">⊞</span><strong>Manipuler des données</strong><span>Comprendre les jointures avec pandas</span></button>
+              <button data-question="How does SimpleImputer handle missing values?"><span class="card-icon">≋</span><strong>Traiter les valeurs manquantes</strong><span>Choisir une stratégie d’imputation</span></button>
+              <button data-question="How does StratifiedKFold differ from KFold?"><span class="card-icon">◷</span><strong>Évaluer un modèle</strong><span>Comparer les méthodes de validation</span></button>
+            </div>
+            <div class="welcome-note">Documentation officielle · Modèles locaux · Réponses en français et en anglais</div>
+          </section>
+          <div id="messages" role="log" aria-label="Messages de la conversation" aria-live="off"></div>
+        </div>
+        <div class="composer-area">
+          <div id="status" role="status" aria-live="polite"></div>
+          <form id="composer"><label class="sr-only" for="question">Votre question</label><textarea id="question" rows="2" maxlength="2000" placeholder="Posez une question sur pandas ou scikit-learn…" required></textarea><div class="composer-bottom"><span>Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span><button id="stop" type="button" hidden>Arrêter</button><button type="submit" id="send">Envoyer <span aria-hidden="true">↵</span></button></div></form>
+          <p class="disclaimer">Le modèle peut se tromper. Consultez les passages cités avant d’utiliser une réponse.</p>
+        </div>
+      </section>
+      <aside class="context-pane" aria-label="Contexte et sources">
+        <div class="context-heading"><h2>Contexte de recherche</h2><span>LOCAL RAG</span></div>
+        <label class="field-label" for="library">Documentation</label><select id="library"><option value="all">Toutes les bibliothèques</option><option value="scikit-learn">scikit-learn</option><option value="pandas">pandas</option></select>
+        <label class="field-label" for="strategy">Mode de recherche</label><select id="strategy"><option value="hybrid">Hybride · sémantique + mots-clés</option><option value="dense">Sémantique</option><option value="bm25">Mots-clés · BM25</option></select>
+        <div class="model-card"><span class="field-label">MODÈLE DE RÉPONSE</span><strong id="model">Connexion…</strong><span id="health">Vérification du service local</span></div>
+        <div class="sources-heading"><h2>Sources de la réponse</h2><span id="source-count">0</span></div>
+        <div id="sources"><div class="empty-sources"><span aria-hidden="true">▤</span><strong>Les preuves, à portée de main</strong><p>Les passages retenus pour la dernière réponse apparaîtront ici.</p></div></div>
+        <details class="trace"><summary>Détails de la recherche</summary><p id="trace">Aucune recherche effectuée.</p></details>
+      </aside>
+    </div>
+  </main>
+  <dialog id="dialog"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-copy"></p><input id="dialog-input" maxlength="80" aria-label="Nom de la conversation"><div><button value="cancel" class="quiet">Annuler</button><button id="dialog-confirm" value="confirm">Confirmer</button></div></form></dialog>
+</body>
+</html>

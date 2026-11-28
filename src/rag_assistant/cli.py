@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 from rag_assistant.chunking import chunk_sections
@@ -243,7 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     evaluation_parser = subparsers.add_parser(
-        "evaluate", help="Run the 15-question local RAG evaluation."
+        "evaluate", help="Run the versioned RAG evaluation."
     )
     evaluation_parser.add_argument(
         "--settings-config", type=Path, default=Path("config/settings.toml")
@@ -267,13 +268,23 @@ def build_parser() -> argparse.ArgumentParser:
     evaluation_parser.add_argument(
         "--output-dir", type=Path, default=Path("artifacts/evaluation")
     )
+    evaluation_parser.add_argument("--retrieval-only", action="store_true")
+    evaluation_parser.add_argument("--split", choices=["all", "dev", "test"], default="all")
+    evaluation_parser.add_argument("--strategy", choices=["dense", "bm25", "hybrid"])
+    evaluation_parser.add_argument("--rerank", action="store_true")
+    serve = subparsers.add_parser("serve", help="Open the local streaming chat application.")
+    serve.add_argument("--port", type=int, default=8000)
     return parser
 
 
 def main() -> None:
     """Run the selected command."""
     arguments = build_parser().parse_args()
-    if arguments.command == "ingest":
+    if arguments.command == "serve":
+        import uvicorn
+        from rag_assistant.web import create_app
+        uvicorn.run(create_app(Path.cwd()), host="127.0.0.1", port=arguments.port)
+    elif arguments.command == "ingest":
         records = download_sources(
             config_path=arguments.sources_config,
             output_directory=arguments.output_dir,
@@ -369,7 +380,7 @@ def main() -> None:
             retrieval_data = load_retrieval_data(
                 arguments.chunks_file, arguments.embedding_file, arguments.index_file
             )
-            print("[2/3] Running 15 evaluation questions...", flush=True)
+            print("[2/3] Running evaluation questions...", flush=True)
 
             def report(position: int, total: int, identifier: str) -> None:
                 print(f"  Question {position}/{total}: {identifier}", flush=True)
@@ -382,11 +393,13 @@ def main() -> None:
                 index_file=arguments.index_file,
                 prompt_file=arguments.prompt_file,
                 embedding_settings=embedding_settings,
-                retrieval_settings=load_retrieval_settings(arguments.settings_config),
+                retrieval_settings=replace(load_retrieval_settings(arguments.settings_config),
+                    **({"strategy": arguments.strategy} if arguments.strategy else {}), rerank=arguments.rerank),
                 generation_settings=load_generation_settings(arguments.settings_config),
                 embedding_model=embedding_model,
                 retrieval_data=retrieval_data,
                 progress_callback=report,
+                retrieval_only=arguments.retrieval_only, split=arguments.split,
             )
             passed = sum(result["automatic_status"] == "PASS" for result in results)
             print("[3/3] Evaluation files saved.", flush=True)
@@ -465,3 +478,7 @@ def _answer_question(
     for label, chunk in enumerate(retrieved_chunks, start=1):
         print(f"[{label}] {' > '.join(chunk['section_path'])}")
         print(f"    {chunk['source_url']}")
+
+
+if __name__ == "__main__":
+    main()

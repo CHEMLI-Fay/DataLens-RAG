@@ -121,7 +121,7 @@ def search_chunks(
     unique = []
     seen = set()
     for chunk in results:
-        key = chunk.get("section_id", chunk["chunk_id"])
+        key = chunk.get("parent_section_id", chunk.get("section_id", chunk["chunk_id"]))
         if key not in seen:
             unique.append(chunk)
             seen.add(key)
