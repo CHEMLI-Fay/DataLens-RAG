@@ -590,6 +590,22 @@ select {
 .message-body code {
   font-family: Consolas, monospace;
 }
+.message-body p code {
+  color: #16654f;
+  background: #eaf0ed;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 0.9em;
+}
+.message-body,
+textarea {
+  font-size: 1rem;
+}
+.field-label,
+select,
+.suggestions button > span:last-child {
+  font-size: 0.875rem;
+}
 .message-meta {
   font-size: 0.75rem;
   color: #7b8d94;

@@ -89,7 +89,19 @@ function renderText(element, text, sources = []) {
       element.append(pre);
     } else {
       const p = document.createElement("p");
-      block.split(/(\[\d+\])/g).forEach((part) => {
+      block.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\[\d+\])/g).forEach((part) => {
+        if (part.startsWith("`") && part.endsWith("`")) {
+          const code = document.createElement("code");
+          code.textContent = part.slice(1, -1);
+          p.append(code);
+          return;
+        }
+        if (part.startsWith("**") && part.endsWith("**")) {
+          const strong = document.createElement("strong");
+          strong.textContent = part.slice(2, -2);
+          p.append(strong);
+          return;
+        }
         const label = /^\[(\d+)\]$/.exec(part);
         const source =
           label && sources.find((s) => s.label === Number(label[1]));
@@ -242,10 +254,12 @@ $("composer").onsubmit = async (event) => {
   event.preventDefault();
   const question = $("question").value.trim();
   if (!question || controller) return;
+  const library = $("library").value;
+  const strategy = $("strategy").value;
   if (!current()) newConversation();
   const c = current();
-  c.library = $("library").value;
-  c.strategy = $("strategy").value;
+  c.library = library;
+  c.strategy = strategy;
   const history = c.messages
     .filter((m) => !m.error && !m.interrupted && !m.pending)
     .slice(-12)
