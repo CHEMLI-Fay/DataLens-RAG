@@ -13,7 +13,7 @@ from rag_assistant.config import GenerationSettings
 
 
 FRENCH_QUESTION = re.compile(
-    r"[Ã©Ã¨ÃªÃ Ã¹Ã§]|\b(?:comment|pourquoi|quels?|quelles?|valeurs|modÃ¨le|entraÃ®ner)\b",
+    r"[éèêàùç]|\b(?:comment|pourquoi|quels?|quelles?|valeurs|modèle|entraîner)\b",
     re.IGNORECASE,
 )
 INSUFFICIENT_EVIDENCE_MESSAGE = (
@@ -62,7 +62,7 @@ def generate_answer(
         )
         if not labels:
             return (
-                "Je ne dispose pas d'informations suffisantes dans la documentation sÃ©lectionnÃ©e."
+                "Je ne dispose pas d'informations suffisantes dans la documentation sélectionnée."
                 if FRENCH_QUESTION.search(question)
                 else INSUFFICIENT_EVIDENCE_MESSAGE
             )

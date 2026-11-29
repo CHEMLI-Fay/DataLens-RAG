@@ -117,7 +117,20 @@ Measured retrieval results on the same 50 questions (only the 40 answerable ques
 
 Hybrid remains the retrieval default. Candidate reranking and structural chunks did not improve these document-level results. Reranking all candidates and scoring the final five passages for evidence selection are different operations.
 
-Full evaluation writes incremental results.jsonl, summary.json, an Excel-compatible CSV and a readable report. Completed rows survive interruption; a summary is emitted only after completion. Automatic checks distinguish retrieval, citation syntax, refusal and execution errors. They do **not** measure factual correctness or entailment. Published measurements and generated answers are kept in docs/ after the release run.
+Full evaluation writes incremental results.jsonl, summary.json, an Excel-compatible CSV and a readable report. Completed rows survive interruption; a summary is emitted only after completion. Automatic checks distinguish retrieval, citation syntax, refusal and execution errors. They do **not** measure factual correctness or entailment.
+
+The completed release run with Qwen3.5 0.8B produced:
+
+| Check | Result |
+| --- | ---: |
+| Answerable questions with an expected document in top 5 | 40/40 |
+| Answer-format checks, including expected refusals | 40/50 |
+| Unsupported questions receiving an abstention | 10/10 |
+| Answerable questions receiving an abstention | 8/40 |
+| Execution errors | 0/50 |
+| Median time per question, excluding initial embedding-model loading | 24.7 seconds |
+
+The remaining two answers lacked valid citations. For example, q02 was answered in English despite a French question and omitted citations; q03 refused despite retrieval of an expected document. These failures remain visible in the [complete answer report](docs/evaluation_answers.md). [Machine-readable measurements](docs/evaluation.json) include the 30/20 split, settings, corpus and question hashes, and the Ollama model digest. Timing is indicative: development checks ran concurrently, and cold loading differed between experiments.
 
 ## Development and notebook
 
@@ -131,6 +144,6 @@ Small local models can omit constraints, misuse citations, refuse answerable que
 
 The corpus covers a narrow documentation snapshot, not live facts, private policies or arbitrary uploaded files. Live URLs prevent byte-identical future downloads unless the original snapshot is retained. Dependency locking does not freeze external model tags or documentation releases.
 
-Semantic chunking, GraphRAG, OCR, multimodal retrieval and autonomous agents are outside this release. They need their own corpus and evaluation rather than being added as labels.
+Parent-context expansion, multi-query decomposition, semantic chunking, GraphRAG, OCR, multimodal retrieval and autonomous agents remain future experiments. They need their own evaluation rather than being added as labels.
 
 Technical references: [Sentence Transformers retrieval and reranking](https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html), [Ollama streaming](https://github.com/ollama/ollama/blob/main/docs/capabilities/streaming.mdx), [FAISS](https://github.com/facebookresearch/faiss), and [FastAPI responses](https://fastapi.tiangolo.com/advanced/custom-response/).

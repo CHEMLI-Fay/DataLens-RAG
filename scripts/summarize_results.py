@@ -61,6 +61,11 @@ def main():
         newline="\n",
     )
     report = (base / "release/evaluation_report.md").read_text(encoding="utf-8")
+    # Correct legacy Windows decoding artifacts in the display copy only.
+    # Original generated rows remain unchanged in artifacts/evaluation/release.
+    for point in (0xE9, 0xE8, 0xEA, 0xE0, 0xF9, 0xE7, 0xEE, 0x2014):
+        character = chr(point)
+        report = report.replace(character.encode("utf-8").decode("cp1252"), character)
     (output / "evaluation_answers.md").write_text(
         report, encoding="utf-8", newline="\n"
     )

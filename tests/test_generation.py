@@ -102,6 +102,18 @@ class GenerationTests(unittest.TestCase):
             )
         self.assertEqual(translated, "How to handle missing values?")
 
+    def test_accent_only_french_question_is_translated(self):
+        self.client.chat.return_value = SimpleNamespace(
+            message=SimpleNamespace(content="Evaluate a regression")
+        )
+        with patch(
+            "rag_assistant.generation._load_ollama_client", return_value=self.client
+        ):
+            translated = translate_retrieval_query(
+                "Évaluer une régression", self.settings
+            )
+        self.assertEqual(translated, "Evaluate a regression")
+
     def test_timeout_is_reported(self):
         self.client.chat.side_effect = httpx.ReadTimeout("simulated")
         with patch(

@@ -1,0 +1,296 @@
+{
+  "interpretation": "Exploratory document-level retrieval and answer-format checks, not factual accuracy.",
+  "retrieval_comparisons": {
+    "dense": {
+      "created_at": "2026-11-28T21:21:14.023003+00:00",
+      "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+      "corpus_sha256": "3e0baf1e8796d7f14e983a53664d097dae6463bfad40b68175dc4749d7573e84",
+      "settings": {
+        "retrieval": {
+          "top_k": 5,
+          "strategy": "dense",
+          "candidate_k": 20,
+          "library": null,
+          "rerank": false,
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        },
+        "generation": {
+          "provider": "ollama",
+          "model_name": "qwen2.5:1.5b",
+          "temperature": 0.0,
+          "max_context_characters": 4500,
+          "max_output_tokens": 320,
+          "keep_alive_seconds": 1800,
+          "timeout_seconds": 900.0
+        },
+        "embedding": {
+          "model_name": "intfloat/multilingual-e5-small",
+          "normalize_embeddings": true,
+          "document_prefix": "passage: ",
+          "query_prefix": "query: "
+        }
+      },
+      "retrieval_only": true,
+      "split": "all",
+      "questions": 50,
+      "answerable": 40,
+      "unsupported": 10,
+      "hit_at_k": 1.0,
+      "document_recall_at_k": 0.9308333333333334,
+      "mrr": 0.95625,
+      "abstentions_on_unsupported": null,
+      "false_abstentions": null,
+      "answer_format_passes": null,
+      "errors": 0,
+      "duration_seconds": 6.32
+    },
+    "bm25": {
+      "created_at": "2026-11-28T21:21:15.693081+00:00",
+      "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+      "corpus_sha256": "3e0baf1e8796d7f14e983a53664d097dae6463bfad40b68175dc4749d7573e84",
+      "settings": {
+        "retrieval": {
+          "top_k": 5,
+          "strategy": "bm25",
+          "candidate_k": 20,
+          "library": null,
+          "rerank": false,
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        },
+        "generation": {
+          "provider": "ollama",
+          "model_name": "qwen2.5:1.5b",
+          "temperature": 0.0,
+          "max_context_characters": 4500,
+          "max_output_tokens": 320,
+          "keep_alive_seconds": 1800,
+          "timeout_seconds": 900.0
+        },
+        "embedding": {
+          "model_name": "intfloat/multilingual-e5-small",
+          "normalize_embeddings": true,
+          "document_prefix": "passage: ",
+          "query_prefix": "query: "
+        }
+      },
+      "retrieval_only": true,
+      "split": "all",
+      "questions": 50,
+      "answerable": 40,
+      "unsupported": 10,
+      "hit_at_k": 0.95,
+      "document_recall_at_k": 0.9008333333333333,
+      "mrr": 0.8425,
+      "abstentions_on_unsupported": null,
+      "false_abstentions": null,
+      "answer_format_passes": null,
+      "errors": 0,
+      "duration_seconds": 1.43
+    },
+    "hybrid": {
+      "created_at": "2026-11-28T21:21:37.994771+00:00",
+      "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+      "corpus_sha256": "3e0baf1e8796d7f14e983a53664d097dae6463bfad40b68175dc4749d7573e84",
+      "settings": {
+        "retrieval": {
+          "top_k": 5,
+          "strategy": "hybrid",
+          "candidate_k": 20,
+          "library": null,
+          "rerank": false,
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        },
+        "generation": {
+          "provider": "ollama",
+          "model_name": "qwen2.5:1.5b",
+          "temperature": 0.0,
+          "max_context_characters": 4500,
+          "max_output_tokens": 320,
+          "keep_alive_seconds": 1800,
+          "timeout_seconds": 900.0
+        },
+        "embedding": {
+          "model_name": "intfloat/multilingual-e5-small",
+          "normalize_embeddings": true,
+          "document_prefix": "passage: ",
+          "query_prefix": "query: "
+        }
+      },
+      "retrieval_only": true,
+      "split": "all",
+      "questions": 50,
+      "answerable": 40,
+      "unsupported": 10,
+      "hit_at_k": 1.0,
+      "document_recall_at_k": 0.9508333333333333,
+      "mrr": 0.9458333333333334,
+      "abstentions_on_unsupported": null,
+      "false_abstentions": null,
+      "answer_format_passes": null,
+      "errors": 0,
+      "duration_seconds": 21.89
+    },
+    "hybrid-reranked": {
+      "created_at": "2026-11-28T21:28:52.610911+00:00",
+      "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+      "corpus_sha256": "3e0baf1e8796d7f14e983a53664d097dae6463bfad40b68175dc4749d7573e84",
+      "settings": {
+        "retrieval": {
+          "top_k": 5,
+          "strategy": "hybrid",
+          "candidate_k": 20,
+          "library": null,
+          "rerank": true,
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        },
+        "generation": {
+          "provider": "ollama",
+          "model_name": "qwen2.5:1.5b",
+          "temperature": 0.0,
+          "max_context_characters": 4500,
+          "max_output_tokens": 320,
+          "keep_alive_seconds": 1800,
+          "timeout_seconds": 900.0
+        },
+        "embedding": {
+          "model_name": "intfloat/multilingual-e5-small",
+          "normalize_embeddings": true,
+          "document_prefix": "passage: ",
+          "query_prefix": "query: "
+        }
+      },
+      "retrieval_only": true,
+      "split": "all",
+      "questions": 50,
+      "answerable": 40,
+      "unsupported": 10,
+      "hit_at_k": 0.975,
+      "document_recall_at_k": 0.9425000000000001,
+      "mrr": 0.9166666666666666,
+      "abstentions_on_unsupported": null,
+      "false_abstentions": null,
+      "answer_format_passes": null,
+      "errors": 0,
+      "duration_seconds": 434.21
+    },
+    "structure": {
+      "created_at": "2026-11-28T21:39:47.410744+00:00",
+      "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+      "corpus_sha256": "ade564bdb87476c5eceffb96e72a2154366b9d50b125a30ba1ff77efc52638a4",
+      "settings": {
+        "retrieval": {
+          "top_k": 5,
+          "strategy": "hybrid",
+          "candidate_k": 20,
+          "library": null,
+          "rerank": false,
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        },
+        "generation": {
+          "provider": "ollama",
+          "model_name": "qwen2.5:1.5b",
+          "temperature": 0.0,
+          "max_context_characters": 4500,
+          "max_output_tokens": 320,
+          "keep_alive_seconds": 1800,
+          "timeout_seconds": 900.0
+        },
+        "embedding": {
+          "model_name": "intfloat/multilingual-e5-small",
+          "normalize_embeddings": true,
+          "document_prefix": "passage: ",
+          "query_prefix": "query: "
+        }
+      },
+      "retrieval_only": true,
+      "split": "all",
+      "questions": 50,
+      "answerable": 40,
+      "unsupported": 10,
+      "hit_at_k": 0.975,
+      "document_recall_at_k": 0.9308333333333334,
+      "mrr": 0.8800000000000001,
+      "abstentions_on_unsupported": null,
+      "false_abstentions": null,
+      "answer_format_passes": null,
+      "errors": 0,
+      "duration_seconds": 6.36
+    }
+  },
+  "release": {
+    "created_at": "2026-11-29T20:21:58.654539+00:00",
+    "questions_sha256": "7b0a3ee539c0d88352a30244a54d161a05792e5568c9d09a405a76c313950cef",
+    "prompt_sha256": "54c2cac40610daf4a6068a605b9e3cd15418a1b8b98c01254a5a094cc0fbeaee",
+    "corpus_sha256": "3e0baf1e8796d7f14e983a53664d097dae6463bfad40b68175dc4749d7573e84",
+    "settings": {
+      "retrieval": {
+        "top_k": 5,
+        "strategy": "hybrid",
+        "candidate_k": 20,
+        "library": null,
+        "rerank": false,
+        "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+      },
+      "generation": {
+        "provider": "ollama",
+        "model_name": "qwen3.5:0.8b",
+        "temperature": 0.0,
+        "max_context_characters": 4500,
+        "max_output_tokens": 320,
+        "keep_alive_seconds": 1800,
+        "timeout_seconds": 900.0,
+        "context_window": 4096,
+        "think": false,
+        "relevance_preview_characters": 1800,
+        "source_selector": "cross_encoder",
+        "relevance_threshold": -3.0,
+        "relevance_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+      },
+      "embedding": {
+        "model_name": "intfloat/multilingual-e5-small",
+        "normalize_embeddings": true,
+        "document_prefix": "passage: ",
+        "query_prefix": "query: "
+      }
+    },
+    "retrieval_only": false,
+    "split": "all",
+    "questions": 50,
+    "answerable": 40,
+    "unsupported": 10,
+    "hit_at_k": 1.0,
+    "document_recall_at_k": 0.9608333333333332,
+    "mrr": 0.9458333333333334,
+    "abstentions_on_unsupported": 10,
+    "false_abstentions": 8,
+    "answer_format_passes": 40,
+    "errors": 0,
+    "duration_seconds": 1152.18,
+    "median_question_seconds": 24.665,
+    "by_split": {
+      "dev": {
+        "questions": 30,
+        "answerable": 25,
+        "unsupported": 5,
+        "retrieval_hits": 25,
+        "answer_format_passes": 25,
+        "unsupported_abstentions": 5
+      },
+      "test": {
+        "questions": 20,
+        "answerable": 15,
+        "unsupported": 5,
+        "retrieval_hits": 15,
+        "answer_format_passes": 15,
+        "unsupported_abstentions": 5
+      }
+    }
+  },
+  "ollama_models": [
+    {
+      "name": "qwen3.5:0.8b",
+      "digest": "de63045f29755d4721c09d54c9b45c2dadb644f4fd7d604d4cac90d96049971c",
+      "size": 1322069277
+    }
+  ]
+}

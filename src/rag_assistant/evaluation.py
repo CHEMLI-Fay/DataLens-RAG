@@ -255,7 +255,7 @@ def _write_report(path: Path, results: list[dict[str, Any]]) -> None:
     for result in results:
         lines.extend(
             [
-                f"## {result['id']} â€” {result['automatic_status']}",
+                f"## {result['id']} — {result['automatic_status']}",
                 "",
                 f"**Question:** {result['question']}",
                 "",
