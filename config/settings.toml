@@ -17,9 +17,14 @@ rerank = false
 
 [generation]
 provider = "ollama"
-model_name = "qwen2.5:1.5b"
+model_name = "qwen3.5:0.8b"
+think = false
 temperature = 0.0
 max_context_characters = 4500
 max_output_tokens = 320
 keep_alive_seconds = 1800
 timeout_seconds = 900.0
+context_window = 4096
+relevance_preview_characters = 1800
+source_selector = "cross_encoder"
+relevance_threshold = -3.0

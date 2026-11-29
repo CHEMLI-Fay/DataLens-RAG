@@ -19,7 +19,10 @@ from rag_assistant.extract import extract_sources
 from rag_assistant.generation import generate_answer, translate_retrieval_query
 from rag_assistant.ingest import download_sources
 from rag_assistant.retrieval import (
-    RetrievalData, build_faiss_index, load_retrieval_data, search_chunks,
+    RetrievalData,
+    build_faiss_index,
+    load_retrieval_data,
+    search_chunks,
 )
 
 
@@ -93,6 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose",
         action="store_true",
         help="Show progress while processing source sections.",
+    )
+    chunk_parser.add_argument(
+        "--strategy", choices=["fixed_tokens", "token_windows", "structure"]
     )
 
     embedding_parser = subparsers.add_parser(
@@ -256,8 +262,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--chunks-file", type=Path, default=Path("data/processed/chunks.jsonl")
     )
     evaluation_parser.add_argument(
-        "--embedding-file", type=Path,
-        default=Path("artifacts/embeddings/chunk_embeddings.npz")
+        "--embedding-file",
+        type=Path,
+        default=Path("artifacts/embeddings/chunk_embeddings.npz"),
     )
     evaluation_parser.add_argument(
         "--index-file", type=Path, default=Path("artifacts/faiss/chunks.index")
@@ -269,10 +276,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--output-dir", type=Path, default=Path("artifacts/evaluation")
     )
     evaluation_parser.add_argument("--retrieval-only", action="store_true")
-    evaluation_parser.add_argument("--split", choices=["all", "dev", "test"], default="all")
+    evaluation_parser.add_argument(
+        "--split", choices=["all", "dev", "test"], default="all"
+    )
     evaluation_parser.add_argument("--strategy", choices=["dense", "bm25", "hybrid"])
     evaluation_parser.add_argument("--rerank", action="store_true")
-    serve = subparsers.add_parser("serve", help="Open the local streaming chat application.")
+    serve = subparsers.add_parser(
+        "serve", help="Open the local streaming chat application."
+    )
     serve.add_argument("--port", type=int, default=8000)
     return parser
 
@@ -283,6 +294,7 @@ def main() -> None:
     if arguments.command == "serve":
         import uvicorn
         from rag_assistant.web import create_app
+
         uvicorn.run(create_app(Path.cwd()), host="127.0.0.1", port=arguments.port)
     elif arguments.command == "ingest":
         records = download_sources(
@@ -290,7 +302,9 @@ def main() -> None:
             output_directory=arguments.output_dir,
             timeout_seconds=arguments.timeout_seconds,
         )
-        print(f"Downloaded {len(records)} source document(s) to {arguments.output_dir}.")
+        print(
+            f"Downloaded {len(records)} source document(s) to {arguments.output_dir}."
+        )
     elif arguments.command == "extract":
         sections = extract_sources(
             input_directory=arguments.input_dir,
@@ -299,6 +313,15 @@ def main() -> None:
         print(f"Extracted {len(sections)} section(s) to {arguments.output_file}.")
     elif arguments.command == "chunk":
         settings = load_chunking_settings(arguments.settings_config)
+        if arguments.strategy:
+            settings = replace(settings, strategy=arguments.strategy)
+        tokenizer = (
+            load_embedding_model(
+                load_embedding_settings(arguments.settings_config)
+            ).tokenizer
+            if settings.strategy != "fixed_tokens"
+            else None
+        )
 
         def report_progress(completed: int, total: int, section_id: str) -> None:
             if completed == 1 or completed == total or completed % 25 == 0:
@@ -309,6 +332,7 @@ def main() -> None:
             output_file=arguments.output_file,
             settings=settings,
             progress_callback=report_progress if arguments.verbose else None,
+            tokenizer=tokenizer,
         )
         print(f"Created {len(chunks)} chunk(s) to {arguments.output_file}.")
     elif arguments.command == "embed":
@@ -358,13 +382,16 @@ def main() -> None:
                 arguments.chunks_file, arguments.embedding_file, arguments.index_file
             )
             _answer_question(
-                arguments, arguments.question,
-                embedding_model=embedding_model, retrieval_data=retrieval_data,
+                arguments,
+                arguments.question,
+                embedding_model=embedding_model,
+                retrieval_data=retrieval_data,
             )
         except KeyboardInterrupt:
             print("\nRequest cancelled.")
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Error: {error}", flush=True)
+            raise SystemExit(1) from error
     elif arguments.command == "ask-session":
         try:
             _run_answer_session(arguments)
@@ -372,6 +399,7 @@ def main() -> None:
             print("\nSession closed.")
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Error: {error}", flush=True)
+            raise SystemExit(1) from error
     elif arguments.command == "evaluate":
         try:
             print("[1/3] Loading local models and index...", flush=True)
@@ -393,23 +421,31 @@ def main() -> None:
                 index_file=arguments.index_file,
                 prompt_file=arguments.prompt_file,
                 embedding_settings=embedding_settings,
-                retrieval_settings=replace(load_retrieval_settings(arguments.settings_config),
-                    **({"strategy": arguments.strategy} if arguments.strategy else {}), rerank=arguments.rerank),
+                retrieval_settings=replace(
+                    load_retrieval_settings(arguments.settings_config),
+                    **({"strategy": arguments.strategy} if arguments.strategy else {}),
+                    rerank=arguments.rerank,
+                ),
                 generation_settings=load_generation_settings(arguments.settings_config),
                 embedding_model=embedding_model,
                 retrieval_data=retrieval_data,
                 progress_callback=report,
-                retrieval_only=arguments.retrieval_only, split=arguments.split,
+                retrieval_only=arguments.retrieval_only,
+                split=arguments.split,
             )
             passed = sum(result["automatic_status"] == "PASS" for result in results)
             print("[3/3] Evaluation files saved.", flush=True)
-            print(f"Automatic checks: {passed}/{len(results)} PASS; review the full report.")
+            print(
+                f"Automatic checks: {passed}/{len(results)} PASS; review the full report."
+            )
             print(f"CSV: {arguments.output_dir / 'evaluation_results.csv'}")
             print(f"Report: {arguments.output_dir / 'evaluation_report.md'}")
         except KeyboardInterrupt:
-            print("\nEvaluation cancelled; incomplete results were not saved.")
+            print("\nEvaluation cancelled; completed rows remain in results.jsonl.")
+            raise SystemExit(130)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Error: {error}", flush=True)
+            raise SystemExit(1) from error
 
 
 def _run_answer_session(arguments: argparse.Namespace) -> None:
@@ -437,17 +473,24 @@ def _run_answer_session(arguments: argparse.Namespace) -> None:
             continue
         try:
             _answer_question(
-                arguments, question, embedding_model=embedding_model,
+                arguments,
+                question,
+                embedding_model=embedding_model,
                 retrieval_data=retrieval_data,
             )
         except KeyboardInterrupt:
-            print("\nRequest cancelled. You can enter another question or 'exit'.", flush=True)
+            print(
+                "\nRequest cancelled. You can enter another question or 'exit'.",
+                flush=True,
+            )
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Error: {error}\nSession is still open; you can retry.", flush=True)
 
 
 def _answer_question(
-    arguments: argparse.Namespace, question: str, embedding_model: object | None = None,
+    arguments: argparse.Namespace,
+    question: str,
+    embedding_model: object | None = None,
     retrieval_data: RetrievalData | None = None,
 ) -> None:
     """Retrieve evidence, generate a guarded answer, and show its sources."""

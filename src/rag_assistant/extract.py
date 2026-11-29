@@ -37,10 +37,16 @@ def extract_sources(input_directory: Path, output_file: Path) -> list[dict[str, 
     return sections
 
 
-def _extract_document(html: bytes, source_record: dict[str, Any]) -> list[dict[str, Any]]:
+def _extract_document(
+    html: bytes, source_record: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Turn one documentation article into heading-aware sections."""
     soup = BeautifulSoup(html, "html.parser")
-    article = soup.select_one(".bd-article") or soup.select_one("article") or soup.select_one("main")
+    article = (
+        soup.select_one(".bd-article")
+        or soup.select_one("article")
+        or soup.select_one("main")
+    )
     if article is None:
         raise ValueError(f"No article content found for {source_record['id']}.")
 

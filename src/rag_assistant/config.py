@@ -7,6 +7,8 @@ from pathlib import Path
 import tomllib
 from urllib.parse import urlparse
 
+DEFAULT_RERANKER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
 
 @dataclass(frozen=True)
 class Source:
@@ -24,6 +26,7 @@ class ChunkingSettings:
 
     chunk_size: int
     chunk_overlap: int
+    strategy: str = "fixed_tokens"
 
 
 @dataclass(frozen=True)
@@ -45,7 +48,7 @@ class RetrievalSettings:
     candidate_k: int = 20
     library: str | None = None
     rerank: bool = False
-    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_model: str = DEFAULT_RERANKER
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,12 @@ class GenerationSettings:
     max_output_tokens: int = 1200
     keep_alive_seconds: int = 1800
     timeout_seconds: float = 120.0
+    context_window: int = 4096
+    think: bool | None = None
+    relevance_preview_characters: int = 1800
+    source_selector: str = "llm"
+    relevance_threshold: float = -3.0
+    relevance_model: str = DEFAULT_RERANKER
 
 
 def load_sources(config_path: Path) -> list[Source]:
@@ -68,7 +77,9 @@ def load_sources(config_path: Path) -> list[Source]:
 
     source_entries = configuration.get("sources")
     if not isinstance(source_entries, list) or not source_entries:
-        raise ValueError("The source configuration must define at least one [[sources]] entry.")
+        raise ValueError(
+            "The source configuration must define at least one [[sources]] entry."
+        )
 
     sources: list[Source] = []
     identifiers: set[str] = set()
@@ -76,9 +87,15 @@ def load_sources(config_path: Path) -> list[Source]:
         if not isinstance(entry, dict):
             raise ValueError("Each source entry must be a TOML table.")
 
-        values = {field: entry.get(field) for field in ("id", "library", "title", "url")}
-        if not all(isinstance(value, str) and value.strip() for value in values.values()):
-            raise ValueError("Every source requires non-empty id, library, title and url fields.")
+        values = {
+            field: entry.get(field) for field in ("id", "library", "title", "url")
+        }
+        if not all(
+            isinstance(value, str) and value.strip() for value in values.values()
+        ):
+            raise ValueError(
+                "Every source requires non-empty id, library, title and url fields."
+            )
 
         identifier = values["id"].strip()
         if identifier in identifiers:
@@ -108,16 +125,24 @@ def load_chunking_settings(config_path: Path) -> ChunkingSettings:
     chunking = configuration.get("chunking")
     if not isinstance(chunking, dict):
         raise ValueError("The settings file must define a [chunking] table.")
-    if chunking.get("strategy") != "fixed_tokens":
-        raise ValueError("Only the fixed_tokens chunking baseline is implemented.")
+    if chunking.get("strategy") not in {"fixed_tokens", "token_windows", "structure"}:
+        raise ValueError(
+            "chunking.strategy must be fixed_tokens, token_windows or structure."
+        )
 
     chunk_size = chunking.get("chunk_size")
     chunk_overlap = chunking.get("chunk_overlap")
     if not isinstance(chunk_size, int) or chunk_size <= 0:
         raise ValueError("chunk_size must be a positive integer.")
     if not isinstance(chunk_overlap, int) or not 0 <= chunk_overlap < chunk_size:
-        raise ValueError("chunk_overlap must be at least zero and smaller than chunk_size.")
-    return ChunkingSettings(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+        raise ValueError(
+            "chunk_overlap must be at least zero and smaller than chunk_size."
+        )
+    return ChunkingSettings(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        strategy=chunking["strategy"],
+    )
 
 
 def load_embedding_settings(config_path: Path) -> EmbeddingSettings:
@@ -164,8 +189,12 @@ def load_retrieval_settings(config_path: Path) -> RetrievalSettings:
     candidate_k = retrieval.get("candidate_k", 20)
     if type(candidate_k) is not int or candidate_k < top_k:
         raise ValueError("retrieval.candidate_k must be at least top_k.")
-    return RetrievalSettings(top_k=top_k, strategy=strategy, candidate_k=candidate_k,
-                             rerank=retrieval.get("rerank", False))
+    return RetrievalSettings(
+        top_k=top_k,
+        strategy=strategy,
+        candidate_k=candidate_k,
+        rerank=retrieval.get("rerank", False),
+    )
 
 
 def load_generation_settings(config_path: Path) -> GenerationSettings:
@@ -185,18 +214,35 @@ def load_generation_settings(config_path: Path) -> GenerationSettings:
     if not isinstance(model_name, str) or not model_name.strip():
         raise ValueError("generation.model_name must be a non-empty string.")
     if not isinstance(temperature, (float, int)) or not 0 <= temperature <= 1:
-        raise ValueError("generation.temperature must be a number between zero and one.")
+        raise ValueError(
+            "generation.temperature must be a number between zero and one."
+        )
     if not isinstance(max_context_characters, int) or max_context_characters <= 0:
-        raise ValueError("generation.max_context_characters must be a positive integer.")
+        raise ValueError(
+            "generation.max_context_characters must be a positive integer."
+        )
     limits = {
         "max_output_tokens": generation.get("max_output_tokens", 1200),
         "keep_alive_seconds": generation.get("keep_alive_seconds", 1800),
+        "context_window": generation.get("context_window", 4096),
+        "relevance_preview_characters": generation.get(
+            "relevance_preview_characters", 1800
+        ),
     }
     for name, value in limits.items():
         if type(value) is not int or value <= 0:
             raise ValueError(f"generation.{name} must be a positive integer.")
     timeout = generation.get("timeout_seconds", 120.0)
-    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout < float("inf"):
+    selector = generation.get("source_selector", "llm")
+    if selector not in {"llm", "cross_encoder"}:
+        raise ValueError("generation.source_selector must be llm or cross_encoder.")
+    if generation.get("think") is not None and type(generation["think"]) is not bool:
+        raise ValueError("generation.think must be a boolean when provided.")
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not 0 < timeout < float("inf")
+    ):
         raise ValueError("generation.timeout_seconds must be a finite positive number.")
     return GenerationSettings(
         provider=provider,
@@ -205,4 +251,7 @@ def load_generation_settings(config_path: Path) -> GenerationSettings:
         max_context_characters=max_context_characters,
         **limits,
         timeout_seconds=float(timeout),
+        think=generation.get("think"),
+        source_selector=selector,
+        relevance_threshold=float(generation.get("relevance_threshold", -3.0)),
     )

@@ -29,13 +29,14 @@ def chunk_sections(
     output_file: Path,
     settings: ChunkingSettings,
     progress_callback: ProgressCallback | None = None,
+    tokenizer: Any | None = None,
 ) -> list[dict[str, Any]]:
     """Split extracted sections into overlapping fixed-window chunks."""
     sections = _load_sections(input_file)
     chunks: list[dict[str, Any]] = []
     total_sections = len(sections)
     for completed_sections, section in enumerate(sections, start=1):
-        chunks.extend(chunk_section(section, settings))
+        chunks.extend(chunk_section(section, settings, tokenizer))
         if progress_callback is not None:
             progress_callback(completed_sections, total_sections, section["section_id"])
 
@@ -47,7 +48,7 @@ def chunk_sections(
 
 
 def chunk_section(
-    section: dict[str, Any], settings: ChunkingSettings
+    section: dict[str, Any], settings: ChunkingSettings, tokenizer: Any | None = None
 ) -> list[dict[str, Any]]:
     """Create fixed-size, overlapping chunks while preserving source metadata.
 
@@ -55,6 +56,8 @@ def chunk_section(
     characters inside each window, including newlines and code formatting.
     """
     _validate_section(section)
+    if settings.strategy != "fixed_tokens":
+        return _token_chunks(section, settings, tokenizer)
     matches = list(TOKEN_PATTERN.finditer(section["text"]))
     if not matches:
         return []
@@ -66,7 +69,9 @@ def chunk_section(
 
     while start_index < len(matches):
         end_index = min(start_index + settings.chunk_size, len(matches))
-        text = section["text"][matches[start_index].start() : matches[end_index - 1].end()]
+        text = section["text"][
+            matches[start_index].start() : matches[end_index - 1].end()
+        ]
         chunks.append(
             {
                 "chunk_id": f"{section['section_id']}:chunk:{chunk_number:03d}",
@@ -87,6 +92,63 @@ def chunk_section(
             break
         start_index += step
         chunk_number += 1
+    return chunks
+
+
+def _token_chunks(
+    section: dict[str, Any], settings: ChunkingSettings, tokenizer: Any
+) -> list[dict[str, Any]]:
+    """Token-budgeted windows, optionally ending at paragraph boundaries.
+
+    Oversized paragraphs/code blocks use overlapping token windows. Source
+    characters are sliced by offsets, never decoded from subword tokens.
+    """
+    if tokenizer is None:
+        raise ValueError(
+            "Token and structural chunking require the embedding model tokenizer."
+        )
+    if settings.chunk_size + 8 > tokenizer.model_max_length:
+        raise ValueError("Chunk budget exceeds the embedding tokenizer input limit.")
+    text = section["text"]
+    offsets = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)[
+        "offset_mapping"
+    ]
+    boundaries = [match.end() for match in re.finditer(r"\n\s*\n", text)]
+    chunks = []
+    start = 0
+    while start < len(offsets):
+        end = min(start + settings.chunk_size, len(offsets))
+        if settings.strategy == "structure" and end < len(offsets):
+            candidates = [
+                b
+                for b in boundaries
+                if offsets[start + (end - start) // 2][0] <= b <= offsets[end - 1][1]
+            ]
+            if candidates:
+                boundary = candidates[-1]
+                end = next(
+                    (i for i in range(start + 1, end) if offsets[i][0] >= boundary), end
+                )
+        chunks.append(
+            {
+                **{
+                    key: section[key]
+                    for key in REQUIRED_SECTION_FIELDS
+                    if key not in {"text", "section_id"}
+                },
+                "chunk_id": f"{section['section_id']}:chunk:{len(chunks) + 1:03d}",
+                "parent_section_id": section["section_id"],
+                "unit_start": start,
+                "unit_end": end,
+                "unit_count": end - start,
+                "unit_type": "model_tokens",
+                "strategy": settings.strategy,
+                "text": text[offsets[start][0] : offsets[end - 1][1]],
+            }
+        )
+        if end == len(offsets):
+            break
+        start = max(start + 1, end - settings.chunk_overlap)
     return chunks
 
 

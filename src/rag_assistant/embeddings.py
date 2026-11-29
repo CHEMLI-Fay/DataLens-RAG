@@ -18,13 +18,18 @@ def create_embeddings(
     settings: EmbeddingSettings,
     batch_size: int,
     show_progress_bar: bool,
+    embedding_model: Any | None = None,
 ) -> dict[str, Any]:
     """Embed chunks locally and save vectors with their stable chunk identifiers."""
     if batch_size <= 0:
         raise ValueError("batch_size must be greater than zero.")
 
     chunks = _load_chunks(input_file)
-    model = _load_model(settings.model_name)
+    model = (
+        embedding_model
+        if embedding_model is not None
+        else _load_model(settings.model_name)
+    )
     texts = [f"{settings.document_prefix}{chunk['text']}" for chunk in chunks]
     vectors = model.encode(
         texts,
@@ -50,6 +55,8 @@ def create_embeddings(
         "chunk_count": len(chunks),
         "embedding_dimension": int(vectors.shape[1]),
         "artifact_file": "chunk_embeddings.npz",
+        "model_revision": getattr(model[0].auto_model.config, "_commit_hash", None),
+        "max_sequence_length": model.max_seq_length,
     }
     (output_directory / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
@@ -85,7 +92,10 @@ def _load_chunks(input_file: Path) -> list[dict[str, Any]]:
     ]
     if not chunks:
         raise ValueError("The input chunks file is empty.")
-    if any(not isinstance(chunk.get("chunk_id"), str) or not chunk.get("text") for chunk in chunks):
+    if any(
+        not isinstance(chunk.get("chunk_id"), str) or not chunk.get("text")
+        for chunk in chunks
+    ):
         raise ValueError("Every chunk requires a non-empty chunk_id and text field.")
     return chunks
 
