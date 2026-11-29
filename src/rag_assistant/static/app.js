@@ -244,6 +244,9 @@ function busy(value) {
   ].forEach((id) => ($(id).disabled = value));
   $("stop").hidden = !value;
   $("question").disabled = value;
+  document.querySelectorAll("[data-question]").forEach((button) => {
+    button.disabled = value;
+  });
   renderSidebar();
 }
 function scrollBottom() {
@@ -383,8 +386,9 @@ $("menu").onclick = () => {
 document.querySelectorAll("[data-question]").forEach(
   (button) =>
     (button.onclick = () => {
+      if (controller) return;
       $("question").value = button.dataset.question;
-      $("question").focus();
+      $("composer").requestSubmit();
     }),
 );
 ["library", "strategy"].forEach(

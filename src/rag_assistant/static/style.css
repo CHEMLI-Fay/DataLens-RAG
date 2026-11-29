@@ -341,6 +341,26 @@ h1 em {
   margin-top: 26px;
   line-height: 1.6;
 }
+.quick-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.quick-examples button {
+  padding: 7px 10px;
+  border: 1px solid #d7e3dd;
+  border-radius: 16px;
+  background: #f2f7f4;
+  color: #245a43;
+  font: inherit;
+  text-align: left;
+}
+.quick-examples button:hover:not(:disabled) {
+  background: #e2eee7;
+}
 .composer-area {
   padding: 12px 36px 16px;
   background: linear-gradient(transparent, #f8fafb 10%);
